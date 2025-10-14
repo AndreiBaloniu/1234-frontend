@@ -15,6 +15,7 @@ import LobbyPage from "./pages/LobbyPage.jsx";
 import SecretPage from "./pages/SecretPage.jsx";
 import PlayPage from "./pages/PlayPage.jsx";
 import WinPage from "./pages/WinPage.jsx";
+import SingleClassicPage from "./pages/SingleClassicPage.jsx";
 
 const SERVER = import.meta.env.VITE_SERVER || "http://localhost:4000";
 
@@ -281,6 +282,7 @@ export default function App() {
           />
         )}
         {step === "secret" && <SecretPage onLeaveClick={actions.leaveRoom} />}
+        {step === "single" && <SingleClassicPage go={go} />}
         {step === "play" && (
           <PlayPage
             room={room}
