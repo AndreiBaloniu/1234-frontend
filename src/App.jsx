@@ -16,6 +16,7 @@ import SecretPage from "./pages/SecretPage.jsx";
 import PlayPage from "./pages/PlayPage.jsx";
 import WinPage from "./pages/WinPage.jsx";
 import SingleClassicPage from "./pages/SingleClassicPage.jsx";
+import QueuePage from "./pages/QueuePage.jsx";
 
 const SERVER = import.meta.env.VITE_SERVER || "http://localhost:4000";
 
@@ -36,6 +37,7 @@ export default function App() {
     message: "Leave this room?",
     onYes: null,
   });
+  const [isQueuing, setIsQueuing] = useState(false);
 
   const iAmTurn = useMemo(() => room?.currentTurn === me.id, [room, me.id]);
   const iWon = useMemo(() => room?.winner === me.id, [room, me.id]);
@@ -89,6 +91,17 @@ export default function App() {
         setInfo("Connection lost.");
       }
     },
+    onQueueJoined: ({ mode }) => {
+      setIsQueuing(true);
+      go("queue");
+    },
+    onQueueMatched: ({ code, mode }) => {
+      // room-update will arrive immediately after, but we can prefill
+      setIsQueuing(false);
+      setRoom((r) => r || { code, players: [], mode });
+      go("lobby");
+    },
+    onQueueError: (msg) => setError(msg?.error || "Queue error"),
   });
 
   const leaveRoom = (force = false) => {
@@ -115,9 +128,13 @@ export default function App() {
   };
 
   const leaveRoomConfirm = () => {
+    if (isQueuing) {
+      actions.cancelQueue(); // leave queue immediately
+      return true;
+    }
     if (["lobby", "secret", "play"].includes(step)) {
       requestLeave();
-      return false; // block navigation; we’ll leave after user confirms
+      return false;
     }
     return true;
   };
@@ -200,6 +217,23 @@ export default function App() {
     },
     setSecret,
     tileRef,
+    quickMatch: () => {
+      console.log("quickMatch clicked");
+      setError("");
+      setInfo("");
+      sockRef.current?.emit(
+        "queue:join",
+        { mode, name: me.name || "Player" },
+        (res) => {
+          if (res?.error) {
+            setError(res.error);
+          } else {
+            setIsQueuing(true);
+            go("queue"); // <- navigate immediately
+          }
+        }
+      );
+    },
   };
 
   useEffect(() => {
@@ -268,6 +302,7 @@ export default function App() {
             setJoinCode={actions.setJoinCode}
             createRoom={actions.createRoom}
             joinRoom={actions.joinRoom}
+            quickMatch={actions.quickMatch} // <— NEW
             go={go}
           />
         )}
@@ -314,6 +349,12 @@ export default function App() {
           onConfirm={confirm.onYes}
           onCancel={() => setConfirm((c) => ({ ...c, open: false }))}
         />
+        {step === "queue" && (
+          <QueuePage
+            modeLabel={MODES[mode]?.label || mode}
+            onCancel={actions.cancelQueue}
+          />
+        )}
       </div>
     </div>
   );

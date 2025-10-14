@@ -5,12 +5,14 @@ export default function HomePage({
   setJoinCode,
   createRoom,
   joinRoom,
+  quickMatch, // <— NEW
   go,
 }) {
   return (
     <div className="card grid" style={{ justifyItems: "center" }}>
       <div className="actions">
         <RetroButton onClick={createRoom}>Create Room</RetroButton>
+        <RetroButton onClick={quickMatch}>Quick Match</RetroButton> {/* NEW */}
       </div>
       <div
         className="grid"
@@ -34,7 +36,7 @@ export default function HomePage({
         </RetroButton>
       </div>
       <p className="small">
-        Share your room code or paste one to join from another device.
+        Share your room code or quick match to find a player.
       </p>
     </div>
   );
